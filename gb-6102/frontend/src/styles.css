@@ -57,6 +57,8 @@ summary { cursor: pointer; color: var(--accent); }
 .field { display: grid; gap: .3rem; font-size: .92rem; min-width: 0; }
 .field span { font-weight: 650; }
 .field small, .empty, time { color: var(--muted); }
+.muted { color: var(--muted); }
+.actions { display: flex; gap: .6rem; flex-wrap: wrap; align-items: center; }
 .shell { min-height: 100vh; display: grid; grid-template-columns: var(--rail-width) minmax(0, 1fr); }
 .rail { display: flex; flex-direction: column; gap: 1.25rem; background: var(--rail); color: var(--rail-ink); padding: 2rem 1.3rem; }
 .brand { color: inherit; font: 700 1.45rem/1.25 var(--title-font); text-decoration: none; text-wrap: balance; }

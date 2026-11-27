@@ -41,6 +41,20 @@ docker compose up -d --build --wait
 
 选用「CN-1124-航标勘误」对应的演示资料，保存一份复演资料，再以默认参数 2 提交。worker 保存结果摘要、业务明细和 SHA-256。复核员登录后在「勘误核收单」签署。
 
+## 证据按页存放与旧单搬迁
+
+新完工批次在同一事务内把结果写入 `evidence_pages`，不再在 `runs.result` 保留第二份大 JSON；详情、列表和整单导出会按 `page_no` 顺序无损合并，因此勘误顺序、`digest` 和 `reviews` 签字保持原样。
+
+旧单搬迁可重复执行，证据页上的 `(run_id, page_no)` 唯一约束保证重试不产生重复页：
+
+```sh
+cd backend
+DATABASE_URL='mysql+pymysql://...' JWT_SECRET=... DEMO_PASSWORD=... \
+  python -m scripts.migrate_evidence_pages
+```
+
+搬迁逐单核对 SHA-256：一致的单子切换为读页并清空旧 `runs.result`；对不上的单子标记 `mismatch` 并保留原件，其他单子继续搬迁。中断后重跑同一命令即可续跑。若要先只复制核对、不清理旧副本，可加 `--stage-only`，确认后用 `--cutover` 执行整体切换；存在不一致单时需显式加 `--allow-mismatch` 才会切换其余已核对单。
+
 ## 开发说明
 
 | 部分 | 实现 |

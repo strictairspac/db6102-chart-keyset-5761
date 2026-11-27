@@ -7,8 +7,7 @@ from src.constants.job_state import JobState
 from src.domain.scenario import CONFIG
 from src.models.cases import cases
 from src.models.runs import runs
-from . import audit, cases as case_service
-
+from . import audit, cases as case_service, evidence_pages
 
 def query():
     return select(runs, cases.c.title.label("case_title")).join(cases, cases.c.id == runs.c.case_id)
@@ -18,11 +17,13 @@ def get(db, run_id):
     run = db.execute(query().where(runs.c.id == run_id)).mappings().first()
     if run is None:
         raise HTTPException(404, "执行批次不存在")
-    return dict(run)
+    entry = dict(run)
+    return evidence_pages.hydrate_run(db, entry)
 
 
 def list_entries(db):
-    return [dict(row) for row in db.execute(query().order_by(runs.c.id.desc()).limit(100)).mappings()]
+    rows = [dict(row) for row in db.execute(query().order_by(runs.c.id.desc()).limit(100)).mappings()]
+    return evidence_pages.hydrate_entries(db, rows)
 
 
 def enqueue(db, case_id, parameter, actor):

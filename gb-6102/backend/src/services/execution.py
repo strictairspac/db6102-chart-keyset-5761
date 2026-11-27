@@ -9,6 +9,7 @@ from src.domain import scenario
 from src.models.cases import cases
 from src.models.runs import runs
 from src.services.audit import record
+from src.services import evidence_pages
 from src.utils.serial import content_digest
 
 logger = logging.getLogger(__name__)
@@ -56,5 +57,13 @@ def fail(job_failure):
 
 
 def finish(db, run_id, output):
-    db.execute(update(runs).where(runs.c.id == run_id).values(**output, finished_at=int(time())))
+    values = dict(output)
+    result = values.get("result")
+    if result is not None:
+        # New evidence is written directly to ordered pages in the same
+        # transaction as the done transition.  Do not retain a second large
+        # JSON copy in runs.result.
+        evidence_pages.store_pages(db, run_id, result)
+        values["result"] = None
+    db.execute(update(runs).where(runs.c.id == run_id).values(**values, finished_at=int(time())))
     record(db, str(output["status"]), "worker", "run", run_id)
